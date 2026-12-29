@@ -7,6 +7,9 @@ import { errorHandler } from './shared/errorHandler';
 
 export const app = express();
 
+// Parse body into json
+app.use(express.json());
+
 app.get('/api/v1/status', (req, res) => {
     res.json({ status: 'ok' });
 });

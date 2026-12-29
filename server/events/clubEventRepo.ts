@@ -1,18 +1,25 @@
 import type { PrismaClient } from '../generated/prisma/client';
+import type { CreateClubEvent } from './clubEventSchema';
+
+function toClubEventDto<
+    T extends { registeredMembers: { memberId: number }[] },
+>({ registeredMembers, ...clubEvent }: T) {
+    return {
+        ...clubEvent,
+        attendeeIds: registeredMembers.map((m) => m.memberId),
+    };
+}
 
 export function createClubEventRepo(prisma: PrismaClient) {
     return {
         async findAll() {
             const clubEvents = await prisma.clubEvent.findMany({
-                orderBy: { title: 'asc' },
+                orderBy: { startDate: 'asc' },
                 include: {
                     registeredMembers: { where: { hasAccepted: true } },
                 },
             });
-            return clubEvents.map(({ registeredMembers, ...clubEvents }) => ({
-                ...clubEvents,
-                attendeeIds: registeredMembers.map((m) => m.memberId),
-            }));
+            return clubEvents.map(toClubEventDto);
         },
         async findById(id: number) {
             const clubEvent = await prisma.clubEvent.findUnique({
@@ -21,7 +28,22 @@ export function createClubEventRepo(prisma: PrismaClient) {
                     registeredMembers: { where: { hasAccepted: true } },
                 },
             });
-            return clubEvent;
+            return clubEvent && toClubEventDto(clubEvent);
+        },
+        async create(data: CreateClubEvent, organizerId: number) {
+            const newEvent = await prisma.clubEvent.create({
+                data: {
+                    ...data,
+                    organizerId,
+                    registeredMembers: {
+                        create: { memberId: organizerId, hasAccepted: true },
+                    },
+                },
+                include: {
+                    registeredMembers: { where: { hasAccepted: true } },
+                },
+            });
+            return toClubEventDto(newEvent);
         },
     };
 }

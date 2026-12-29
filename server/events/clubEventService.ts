@@ -1,5 +1,6 @@
 import { NotFoundError } from '../shared/error';
 import type { ClubEventRepo } from './clubEventRepo';
+import type { CreateClubEvent } from './clubEventSchema';
 
 export function createClubEventService(repo: ClubEventRepo) {
     return {
@@ -12,6 +13,8 @@ export function createClubEventService(repo: ClubEventRepo) {
                 );
             return foundEvent;
         },
+        create: async (data: CreateClubEvent, organizerId: number) =>
+            repo.create(data, organizerId),
     };
 }
 export type ClubEventService = ReturnType<typeof createClubEventService>;
