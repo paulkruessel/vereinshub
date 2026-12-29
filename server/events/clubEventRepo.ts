@@ -45,6 +45,9 @@ export function createClubEventRepo(prisma: PrismaClient) {
             });
             return toClubEventDto(newEvent);
         },
+        async delete(id: number) {
+            return await prisma.clubEvent.delete({ where: { id } });
+        },
     };
 }
 export type ClubEventRepo = ReturnType<typeof createClubEventRepo>;

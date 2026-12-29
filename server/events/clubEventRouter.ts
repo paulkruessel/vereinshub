@@ -23,5 +23,11 @@ export function createClubEventRouter(service: ClubEventService) {
         res.status(201).json(await service.create(eventToCreate, 3));
     });
 
+    // DELETE an event
+    router.delete('/:id', async (req, res) => {
+        await service.remove(parseId(req.params.id));
+        res.status(204).end();
+    });
+
     return router;
 }

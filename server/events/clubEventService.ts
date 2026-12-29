@@ -3,18 +3,22 @@ import type { ClubEventRepo } from './clubEventRepo';
 import type { CreateClubEvent } from './clubEventSchema';
 
 export function createClubEventService(repo: ClubEventRepo) {
+    async function find(id: number) {
+        const clubEvent = await repo.findById(id);
+        if (!clubEvent)
+            throw new NotFoundError(`Veranstaltung ${id} nicht gefunden`);
+        return clubEvent;
+    }
+
     return {
         list: () => repo.findAll(),
-        find: async (id: number) => {
-            const foundEvent = await repo.findById(id);
-            if (!foundEvent)
-                throw new NotFoundError(
-                    `Could not find ClubEvent with id ${id}`,
-                );
-            return foundEvent;
-        },
+        find,
         create: async (data: CreateClubEvent, organizerId: number) =>
             repo.create(data, organizerId),
+        remove: async (id: number) => {
+            await find(id);
+            await repo.delete(id);
+        },
     };
 }
 export type ClubEventService = ReturnType<typeof createClubEventService>;
