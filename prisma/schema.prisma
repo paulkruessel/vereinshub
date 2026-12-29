@@ -6,3 +6,81 @@ generator client {
 datasource db {
     provider = "sqlite"
 }
+
+enum MemberRole {
+    member
+    admin
+}
+
+model Member {
+    id Int @id @default(autoincrement())
+    firstName String
+    lastName String
+    email String @unique
+    passwordHash String
+    phone String?
+    street String
+    postalCode String
+    city String
+    dateJoined DateTime @default(now())
+    role MemberRole @default(member)
+    groups Group[]
+    organizedEvents ClubEvent[]
+    issuedInvitations Invitation[]
+    registeredEvents EventRegistration[]
+    comments Comment[]
+}
+
+model ClubEvent {
+    id Int @id @default(autoincrement())
+    title String
+    description String
+    location String
+    startDate DateTime
+    endDate DateTime?
+    organizerId Int?
+    organizer   Member? @relation(fields: [organizerId], references: [id], onDelete: SetNull)
+    registeredMembers EventRegistration[]
+    comments Comment[]
+}
+
+model Group {
+    id Int @id @default(autoincrement())
+    title String @unique
+    members Member[]
+}
+
+model Invitation {
+    id Int @id @default(autoincrement())
+    issuerId Int?
+    issuer Member? @relation(fields: [issuerId], references: [id], onDelete: SetNull)
+    inviteEmail String
+    token String @unique
+    createdAt DateTime @default(now())
+    expiresAt DateTime
+    usedAt DateTime?
+    revokedAt DateTime?
+}
+
+model EventRegistration {
+    eventId Int
+    event ClubEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+    memberId Int
+    member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+    createdAt DateTime @default(now())
+    hasAccepted Boolean
+    @@id([eventId, memberId])
+}
+
+model Comment {
+    id Int @id @default(autoincrement())
+    eventId Int
+    event ClubEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+    memberId Int?
+    member Member? @relation(fields: [memberId], references: [id], onDelete: SetNull)
+    content String
+    createdAt DateTime @default(now())
+    parentId Int?
+    parent Comment? @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+    replies Comment[] @relation("CommentReplies")
+}
