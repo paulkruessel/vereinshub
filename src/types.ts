@@ -27,6 +27,6 @@ export interface ClubEvent {
     location: string;
     startDate: Date;
     endDate?: Date
-    organizerId: number;
+    organizerId: number | null;
     attendeeIds: number[];
 }
