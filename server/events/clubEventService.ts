@@ -1,6 +1,10 @@
 import { NotFoundError, ValidationError } from '../shared/error';
 import type { ClubEventRepo } from './clubEventRepo';
-import type { CreateClubEvent, UpdateClubEvent } from './clubEventSchema';
+import type {
+    CreateClubEvent,
+    Register,
+    UpdateClubEvent,
+} from './clubEventSchema';
 
 export function createClubEventService(repo: ClubEventRepo) {
     async function find(id: number) {
@@ -29,6 +33,12 @@ export function createClubEventService(repo: ClubEventRepo) {
                 );
             }
             return repo.update(id, data);
+        },
+        register: async (eventId: number, memberId: number, data: Register) => {
+            await find(eventId);
+            const existing = await repo.findRegistration(eventId, memberId);
+            await repo.setRegistration(eventId, memberId, data);
+            return { clubEvent: await find(eventId), created: !existing };
         },
     };
 }

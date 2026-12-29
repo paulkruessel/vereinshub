@@ -16,8 +16,12 @@ export const createClubEventSchema = clubEventFields.refine(
         path: ['endDate'],
     },
 );
+export type CreateClubEvent = z.infer<typeof createClubEventSchema>;
 
 export const updateClubEventSchema = clubEventFields.partial();
-
-export type CreateClubEvent = z.infer<typeof createClubEventSchema>;
 export type UpdateClubEvent = z.infer<typeof updateClubEventSchema>;
+
+export const registrationSchema = z.object({
+    hasAccepted: z.boolean(),
+});
+export type Register = z.infer<typeof registrationSchema>;

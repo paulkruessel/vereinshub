@@ -1,5 +1,9 @@
 import type { PrismaClient } from '../generated/prisma/client';
-import type { CreateClubEvent, UpdateClubEvent } from './clubEventSchema';
+import type {
+    CreateClubEvent,
+    Register,
+    UpdateClubEvent,
+} from './clubEventSchema';
 
 function toClubEventDto<
     T extends { registeredMembers: { memberId: number }[] },
@@ -53,6 +57,22 @@ export function createClubEventRepo(prisma: PrismaClient) {
                 include: includeAttendees,
             });
             return toClubEventDto(updatedEvent);
+        },
+        async findRegistration(eventId: number, memberId: number) {
+            return prisma.eventRegistration.findUnique({
+                where: { eventId_memberId: { eventId, memberId } },
+            });
+        },
+        async setRegistration(
+            eventId: number,
+            memberId: number,
+            data: Register,
+        ) {
+            await prisma.eventRegistration.upsert({
+                where: { eventId_memberId: { eventId, memberId } },
+                create: { eventId, memberId, ...data },
+                update: data,
+            });
         },
     };
 }

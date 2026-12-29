@@ -231,7 +231,7 @@ src/
 | All Clubevents | POST | /api/v1/events | eingeloggt | Erstellt ClubEvents | 201, 401, 422 |
 | Specific Clubevent | GET | /api/v1/events/:id | eingeloggt | gibt ein spezifisches Event zurück | 200, 401, 404 |
 | Specific Clubevent | DELETE | /api/v1/events/:id | eingeloggt als Veranstalter oder sonst admin | Löscht das angegebene Event | 204, 401, 403, 404 |
-| Specific Clubevent | PUT | /api/v1/events/:eventId/registrations/:memberId | eingeloggt als der entsprechende Member oder Admin | erlaubt es, eine anmeldung zu erstellen oder anzupassen | 200, 201, 401, 403, 404, 422 |
+| Specific Clubevent | PUT | /api/v1/events/:eventId/registrations/me | eingeloggt | meldet den angemeldeten Nutzer an oder ab | 200, 201, 401, 403, 404, 422 |
 | Specific Clubevent | PATCH | /api/v1/events/:id | eingeloggt als Eventveranstalter oder Admin | Erlaubt es, ein Event zu ändern | 200, 401, 403, 404, 422 |
 | Comments of Event | GET | /api/v1/events/:id/comments | eingeloggt | Gibt alle Kommentare eines Clubevents zurück | 200, 401, 404 |
 | Comments of Event | POST | /api/v1/events/:id/comments | eingeloggt | Erstellt einen neuen Kommentar auf das angegebene Clubevent | 201, 401, 404, 422 |

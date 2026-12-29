@@ -4,6 +4,7 @@ import { parseId } from '../shared/parseId';
 import { validate } from '../shared/validate';
 import {
     createClubEventSchema,
+    registrationSchema,
     updateClubEventSchema,
 } from './clubEventSchema';
 
@@ -38,6 +39,19 @@ export function createClubEventRouter(service: ClubEventService) {
         res.status(200).json(
             await service.update(parseId(req.params.id), updateData),
         );
+    });
+
+    // PUT Register to an Event
+    router.put('/:id/registrations/me', async (req, res) => {
+        const eventId = parseId(req.params.id);
+        const memberId = 3; // TODO Read User Id from JWT
+        const registrationData = validate(registrationSchema, req.body);
+        const { clubEvent, created } = await service.register(
+            eventId,
+            memberId,
+            registrationData,
+        );
+        res.status(created ? 201 : 200).json(clubEvent);
     });
 
     return router;
