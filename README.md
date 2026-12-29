@@ -198,3 +198,53 @@ src/
 - **404 nur im Client:** Anders als im statischen Prototyp antwortet der Vite-Server bei einer Single-Page-App auf jede URL mit `index.html` und Status 200. Erst React Router zeigt die 404-Ansicht. Echte 404-Statuscodes liefert ab M3 das Backend für unbekannte API-Ressourcen.
 - **Noch nicht umgesetzt:** Zu- und Absagen, Kommentare, Gruppen-Einladungen, Dateiablage, Verwaltung und Profil bearbeiten. Die Links in der Navigation zu `/files`, `/admin` und `/profile` führen deshalb auf die 404-Ansicht. Der Bereich „Aus dem Verein“ auf dem Dashboard zeigt bis zur Einführung von Kommentaren die zuletzt vergangenen Termine.
 - **Unbekannte IDs:** `/members/99` und `/events/99` zeigen nur einen kurzen Hinweis im Seitenpanel statt einer gestalteten Fehleransicht.
+
+## Meilenstein 3: Backend
+### Datenmodell
+
+| Modell | Felder | Schlüssel und Regeln |
+|---|---|---|
+| **Member** | `id`, `firstName`, `lastName`, `email`, `passwordHash`, `phone?`, `street`, `postalCode`, `city`, `dateJoined`, `role` | PK `id`, `email` eindeutig und kleingeschrieben, `role`: `member` (Standard) oder `admin` |
+| **ClubEvent** | `id`, `title`, `description`, `location`, `startDate`, `endDate?`, `organizerId?` | PK `id`, FK `organizerId` → Member |
+| **Group** | `id`, `title` | PK `id`, `title` eindeutig |
+| **Invitation** | `id`, `issuerId?`, `inviteEmail`, `token`, `expiresAt`, `usedAt?`, `revokedAt?` | PK `id`, `token` eindeutig, FK `issuerId` → Member |
+| **EventRegistration** | `eventId`, `memberId`, `createdAt`, `hasAccepted` | PK (`eventId`, `memberId`), FK `eventId` → ClubEvent, FK `memberId` → Member |
+| **Comment** | `id`, `eventId`, `memberId?`, `content`, `createdAt`, `parentId?` | PK `id`, FK `eventId` → ClubEvent, FK `memberId` → Member, FK `parentId` → Comment |
+
+`?` = optional. Member und Group stehen in einer n:m-Beziehung, die Zwischentabelle legt Prisma implizit an.
+
+| Gelöscht wird | Betroffen | Verhalten |
+|---|---|---|
+| ClubEvent | EventRegistration, Comment | werden mitgelöscht (`Cascade`) |
+| Member | EventRegistration | wird mitgelöscht (`Cascade`) |
+| Member | `ClubEvent.organizerId`, `Comment.memberId`, `Invitation.issuerId` | werden `null` (`SetNull`), Anzeige „Gelöschtes Mitglied“ |
+| Comment | Antworten | werden mitgelöscht (`Cascade`) |
+
+### Endpunkte
+| Objekt | Methode | Route | Role | Beschreibung | Statuscodes |
+|---|---|---|---|---|---|
+| All Members | GET | /api/v1/members | eingeloggt | Gibt alle Member zurück | 200, 401 |
+| Members | POST | /api/v1/members | nicht eingeloggt aber mit Invite Token | Erstellt einen neuen Member und damit ein neues Konto | 201, 401, 403, 404, 409, 422 |
+| Specific Member | GET | /api/v1/members/:id | eingeloggt | Gibt den Member mit der angegebenen ID zurück | 200, 401, 404 |
+| Specific Member | PATCH | /api/v1/members/:id | eingeloggt als der Member oder Admin | Erlaubt es, den Member zu ändern. Nicht admins können Gruppen und Rollen nicht ändern | 200, 401, 403, 404, 409, 422 |
+| All Clubevents | GET | /api/v1/events | eingeloggt | Gibt alle ClubEvents zurück | 200, 401 |
+| All Clubevents | POST | /api/v1/events | eingeloggt | Erstellt ClubEvents | 201, 401, 422 |
+| Specific Clubevent | GET | /api/v1/events/:id | eingeloggt | gibt ein spezifisches Event zurück | 200, 401, 404 |
+| Specific Clubevent | DELETE | /api/v1/events/:id | eingeloggt als Veranstalter oder sonst admin | Löscht das angegebene Event | 204, 401, 403, 404 |
+| Specific Clubevent | PUT | /api/v1/events/:eventId/registrations/:memberId | eingeloggt als der entsprechende Member oder Admin | erlaubt es, eine anmeldung zu erstellen oder anzupassen | 200, 201, 401, 403, 404, 422 |
+| Specific Clubevent | PATCH | /api/v1/events/:id | eingeloggt als Eventveranstalter oder Admin | Erlaubt es, ein Event zu ändern | 200, 401, 403, 404, 422 |
+| Comments of Event | GET | /api/v1/events/:id/comments | eingeloggt | Gibt alle Kommentare eines Clubevents zurück | 200, 401, 404 |
+| Comments of Event | POST | /api/v1/events/:id/comments | eingeloggt | Erstellt einen neuen Kommentar auf das angegebene Clubevent | 201, 401, 404, 422 |
+| Specific Comment | PATCH | /api/v1/events/:eventId/comments/:commentId | eingeloggt als Kommentarverfasser oder Admin | erlaubt es, einen Kommentar anzupassen | 200, 401, 403, 404, 422 |
+| Specific Comment | DELETE | /api/v1/events/:eventId/comments/:commentId | eingeloggt als Kommentarverfasser oder Admin | erlaubt es, einen Kommentar zu löschen | 204, 401, 403, 404 |
+| Groups | GET | /api/v1/groups | admin | listet alle Gruppen auf | 200, 401, 403 |
+| Groups | POST | /api/v1/groups | admin | legt eine neue Gruppe an | 201, 401, 403, 409, 422 |
+| Groups | PATCH | /api/v1/groups/:groupId | admin | passt eine bestehende Gruppe an und fügt neue Member hinzu | 200, 401, 403, 404, 409, 422 |
+| Groupmembers | GET | /api/v1/groups/:groupId | alle | gibt alle Clubmembers aus, die Teil der Gruppe sind. | 200, 401, 404 |
+| Groups | DELETE | /api/v1/groups/:groupId | admin | löscht eine bestehende Gruppe, aber nur, wenn kein Nutzer mehr Mitglied dieser Gruppe ist. | 204, 401, 403, 404, 409 |
+| Invitation | GET | /api/v1/invitations | admin | zeigt alle einladungen an | 200, 401, 403 |
+| Invitation | POST | /api/v1/invitations | admin | erstellt einen neuen Invite link und versendet den an die angegebene E-Mail | 201, 401, 403, 409, 422 |
+| Specific Invitation | PATCH | /api/v1/invitations/:inviteId | admin | Erlaubt es, den angegebenen Invite zu ändern | 200, 401, 403, 404, 409, 422 |
+| Login | POST | /api/v1/login | jeder | Meldet Nutzer mit E-Mail und PW an, wenn Nutzer bereits angemeldet ist, erneuert dies die Session | 200, 401, 422 |
+| Logout | POST | /api/v1/logout | eingeloggt | löscht den aktuellen JWT und loggt den Nutzer aus | 204, 401 |
+| whoami | GET | /api/v1/whoami | eingeloggt | gibt die Infos über den aktuell eingeloggten Nutzer an | 200, 401 |
