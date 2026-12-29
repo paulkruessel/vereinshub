@@ -1,7 +1,17 @@
 import express from 'express';
+import { prisma } from './db';
+import { createClubEventRepo } from './events/clubEventRepo';
+import { createClubEventService } from './events/clubEventService';
+import { createClubEventRouter } from './events/clubEventRouter';
 
 export const app = express();
 
 app.get('/api/v1/status', (req, res) => {
     res.json({ status: 'ok' });
 });
+
+const clubEventRepo = createClubEventRepo(prisma);
+const clubEventService = createClubEventService(clubEventRepo);
+const clubEventRouter = createClubEventRouter(clubEventService);
+app.use('/api/v1/events', clubEventRouter);
+
