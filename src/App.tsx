@@ -68,7 +68,7 @@ function App() {
 
             {isLoading ? (
                 <main>
-                    <p role="status">Bücher werden geladen …</p>
+                    <p role="status">Veranstaltungen werden geladen …</p>
                 </main>
             ) : error ? (
                 <main>
@@ -78,39 +78,39 @@ function App() {
                     </button>
                 </main>
             ) : (
-                <Routes>…</Routes>
-            )}
-
-            <Routes>
-                <Route
-                    path="/"
-                    element={<Dash events={events} currentUser={currentUser} />}
-                />
-                <Route path="/members" element={<Members />}>
+                <Routes>
                     <Route
-                        path=":id"
-                        element={<MemberDetail events={events} />}
-                    />
-                </Route>
-                <Route path="/events" element={<Events events={events} />}>
-                    <Route
-                        path="new"
-                        element={<EventForm onCreate={addEvent} />}
-                    />
-                    <Route
-                        path=":id"
+                        path="/"
                         element={
-                            <EventDetail
-                                events={events}
-                                onToggleAttendance={toggleAttendance}
-                            />
+                            <Dash events={events} currentUser={currentUser} />
                         }
                     />
-                </Route>
+                    <Route path="/members" element={<Members />}>
+                        <Route
+                            path=":id"
+                            element={<MemberDetail events={events} />}
+                        />
+                    </Route>
+                    <Route path="/events" element={<Events events={events} />}>
+                        <Route
+                            path="new"
+                            element={<EventForm onCreate={addEvent} />}
+                        />
+                        <Route
+                            path=":id"
+                            element={
+                                <EventDetail
+                                    events={events}
+                                    onToggleAttendance={toggleAttendance}
+                                />
+                            }
+                        />
+                    </Route>
 
-                {/* 404 immer als letzte Route */}
-                <Route path="*" element={<NotFoundPage />} />
-            </Routes>
+                    {/* 404 immer als letzte Route */}
+                    <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+            )}
             <Footer />
         </BrowserRouter>
     );
