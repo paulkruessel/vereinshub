@@ -1,5 +1,5 @@
 import type { PrismaClient } from '../generated/prisma/client';
-import type { CreateClubEvent } from './clubEventSchema';
+import type { CreateClubEvent, UpdateClubEvent } from './clubEventSchema';
 
 function toClubEventDto<
     T extends { registeredMembers: { memberId: number }[] },
@@ -11,22 +11,22 @@ function toClubEventDto<
 }
 
 export function createClubEventRepo(prisma: PrismaClient) {
+    const includeAttendees = {
+        registeredMembers: { where: { hasAccepted: true } },
+    };
+
     return {
         async findAll() {
             const clubEvents = await prisma.clubEvent.findMany({
                 orderBy: { startDate: 'asc' },
-                include: {
-                    registeredMembers: { where: { hasAccepted: true } },
-                },
+                include: includeAttendees,
             });
             return clubEvents.map(toClubEventDto);
         },
         async findById(id: number) {
             const clubEvent = await prisma.clubEvent.findUnique({
                 where: { id },
-                include: {
-                    registeredMembers: { where: { hasAccepted: true } },
-                },
+                include: includeAttendees,
             });
             return clubEvent && toClubEventDto(clubEvent);
         },
@@ -39,14 +39,20 @@ export function createClubEventRepo(prisma: PrismaClient) {
                         create: { memberId: organizerId, hasAccepted: true },
                     },
                 },
-                include: {
-                    registeredMembers: { where: { hasAccepted: true } },
-                },
+                include: includeAttendees,
             });
             return toClubEventDto(newEvent);
         },
         async delete(id: number) {
             return await prisma.clubEvent.delete({ where: { id } });
+        },
+        async update(id: number, data: UpdateClubEvent) {
+            const updatedEvent = await prisma.clubEvent.update({
+                data,
+                where: { id },
+                include: includeAttendees,
+            });
+            return toClubEventDto(updatedEvent);
         },
     };
 }
