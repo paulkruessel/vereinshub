@@ -13,14 +13,21 @@ import EventForm from './events/event-form/EventForm.tsx';
 import NotFoundPage from './not-found-page/NotFoundPage.tsx';
 import { CURRENT_USER_ID } from './data/currentUser.ts';
 import { members } from './data/members.ts';
-import { fetchClubEvents } from './api/events.ts';
+import {
+    createClubEvent,
+    fetchClubEvents,
+    setRegistration,
+    type NewClubEvent,
+} from './api/events.ts';
 
 function App() {
-    // club event fetch from Backend
     const [events, setEvents] = useState<ClubEvent[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
+    const [currentUser] = useState<Member | undefined>(() =>
+        members.find((m) => m.id === CURRENT_USER_ID),
+    );
 
     useEffect(() => {
         fetchClubEvents()
@@ -36,30 +43,26 @@ function App() {
         setIsLoading(true);
         setAttempt((prev) => prev + 1);
     }
-    const [currentUser] = useState<Member | undefined>(() =>
-        members.find((m) => m.id === CURRENT_USER_ID),
-    );
 
-    function addEvent(data: Omit<ClubEvent, 'id'>): ClubEvent {
-        const newEvent: ClubEvent = {
-            ...data,
-            id: Math.max(0, ...events.map((e) => e.id)) + 1,
-        };
+    async function addEvent(data: NewClubEvent): Promise<ClubEvent> {
+        const newEvent = await createClubEvent(data);
         setEvents((prev) => [...prev, newEvent]);
-        return newEvent; // damit das Formular zur Detailseite springen kann
+        return newEvent;
     }
 
-    // Meldet den eingeloggten User für ein Event an bzw. wieder ab
-    function toggleAttendance(eventId: number) {
-        setEvents((prev) =>
-            prev.map((e) => {
-                if (e.id !== eventId) return e;
-                const attendeeIds = e.attendeeIds.includes(CURRENT_USER_ID)
-                    ? e.attendeeIds.filter((id) => id !== CURRENT_USER_ID)
-                    : [...e.attendeeIds, CURRENT_USER_ID];
-                return { ...e, attendeeIds };
-            }),
-        );
+    async function toggleAttendance(eventId: number) {
+        const event = events.find((e) => e.id === eventId);
+        if (!event) return;
+
+        const isAttending = event.attendeeIds.includes(CURRENT_USER_ID);
+        try {
+            const updated = await setRegistration(eventId, !isAttending);
+            setEvents((prev) =>
+                prev.map((e) => (e.id === eventId ? updated : e)),
+            );
+        } catch {
+            setError('Deine Anmeldung konnte nicht gespeichert werden.');
+        }
     }
 
     return (
