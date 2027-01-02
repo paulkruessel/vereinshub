@@ -24,7 +24,9 @@ export function createClubEventRouter(service: ClubEventService) {
     // POST Create new Event
     router.post('/', async (req, res) => {
         const eventToCreate = validate(createClubEventSchema, req.body);
-        res.status(201).json(await service.create(eventToCreate, 3));
+        res.status(201).json(
+            await service.create(eventToCreate, req.member.id),
+        );
     });
 
     // DELETE an event
@@ -44,7 +46,7 @@ export function createClubEventRouter(service: ClubEventService) {
     // PUT Register to an Event
     router.put('/:id/registrations/me', async (req, res) => {
         const eventId = parseId(req.params.id);
-        const memberId = 3; // TODO Read User Id from JWT
+        const memberId = req.member.id;
         const registrationData = validate(registrationSchema, req.body);
         const { clubEvent, created } = await service.register(
             eventId,
