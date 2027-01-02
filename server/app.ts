@@ -8,11 +8,13 @@ import { createAuthRepo } from './auth/authRepo';
 import { createAuthService } from './auth/authService';
 import { createAuthRouter } from './auth/authRouter';
 import { jwtSecret } from './config';
+import cookieParser from 'cookie-parser';
 
 export const app = express();
 
 // Parse body into json
 app.use(express.json());
+app.use(cookieParser());
 
 app.get('/api/v1/status', (req, res) => {
     res.json({ status: 'ok' });
