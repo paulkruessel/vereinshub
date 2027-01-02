@@ -25,6 +25,16 @@ export function createAuthRouter(service: AuthService) {
         res.json(member);
     });
 
+    // POST Logout User with existing JWT
+    router.post('/logout', requireAuth, (req, res) => {
+        res.clearCookie('token', {
+            httpOnly: true,
+            sameSite: 'lax',
+            secure: isProduction,
+        });
+        res.status(204).end();
+    });
+
     // GET whoami: get Member object of logged in member
     router.get('/whoami', requireAuth, (req, res) => {
         res.json(req.member);
