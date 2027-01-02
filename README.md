@@ -245,6 +245,6 @@ src/
 | Invitation | GET | /api/v1/invitations | admin | zeigt alle einladungen an | 200, 401, 403 |
 | Invitation | POST | /api/v1/invitations | admin | erstellt einen neuen Invite link und versendet den an die angegebene E-Mail | 201, 401, 403, 409, 422 |
 | Specific Invitation | PATCH | /api/v1/invitations/:inviteId | admin | Erlaubt es, den angegebenen Invite zu ändern | 200, 401, 403, 404, 409, 422 |
-| Login | POST | /api/v1/login | jeder | Meldet Nutzer mit E-Mail und PW an, wenn Nutzer bereits angemeldet ist, erneuert dies die Session | 200, 401, 422 |
-| Logout | POST | /api/v1/logout | eingeloggt | löscht den aktuellen JWT und loggt den Nutzer aus | 204, 401 |
-| whoami | GET | /api/v1/whoami | eingeloggt | gibt die Infos über den aktuell eingeloggten Nutzer an | 200, 401 |
+| Login | POST | /api/v1/auth/login | jeder | Meldet Nutzer mit E-Mail und PW an, wenn Nutzer bereits angemeldet ist, erneuert dies die Session | 200, 401, 422 |
+| Logout | POST | /api/v1/auth/logout | eingeloggt | löscht den aktuellen JWT und loggt den Nutzer aus | 204, 401 |
+| whoami | GET | /api/v1/auth/whoami | eingeloggt | gibt die Infos über den aktuell eingeloggten Nutzer an | 200, 401 |
