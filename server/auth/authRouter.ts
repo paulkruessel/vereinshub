@@ -1,11 +1,16 @@
 import { Router } from 'express';
 import type { AuthService } from './authService';
 import { loginSchema } from './authSchema';
-import { isProduction } from '../config';
+import { isProduction, jwtSecret } from '../config';
 import { validate } from '../shared/validate';
+import { createRequireAuth } from './requireAuth';
+import { createAuthRepo } from './authRepo';
+import { prisma } from '../db';
 
 export function createAuthRouter(service: AuthService) {
     const router = Router();
+    const authRepo = createAuthRepo(prisma);
+    const requireAuth = createRequireAuth(authRepo, jwtSecret);
 
     // POST Login User with Email and PW and receive a jwt
     router.post('/login', async (req, res) => {
@@ -18,6 +23,11 @@ export function createAuthRouter(service: AuthService) {
             maxAge: 8 * 60 * 60 * 1000,
         });
         res.json(member);
+    });
+
+    // GET whoami: get Member object of logged in member
+    router.get('/whoami', requireAuth, (req, res) => {
+        res.json(req.member);
     });
 
     return router;
