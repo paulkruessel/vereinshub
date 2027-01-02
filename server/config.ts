@@ -8,3 +8,4 @@ if (!jwtSecretCheck) throw new Error('JWT_SECRET fehlt, siehe .env.example');
 
 export const jwtSecret = jwtSecretCheck;
 export const databaseUrl = url;
+export const isProduction = process.env.NODE_ENV === 'production';
